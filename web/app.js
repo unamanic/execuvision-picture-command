@@ -51,7 +51,7 @@ function showErrors(errors){$('errorSummary').textContent=`${errors.length} impo
 function parseToc(bytes){const text=new TextDecoder('windows-1252').decode(bytes),map=new Map();text.split('\r\n').slice(1).forEach((line,i)=>{const name=line.slice(0,-1).trim();if(name&&!/^9+$/.test(name)&&!name.includes('\x1a'))map.set(i+1,name)});return map}
 async function loadFiles(files){
  if(typeof EVSevenZip!=='undefined')EVSevenZip.cancel();const mine=++generation;resetView();showErrors([]);$('clear').disabled=false;
- const errors=[],accepted=[],tables=new Map();let imported=0,expanded=0;
+ const errors=[],accepted=[],tables=new Map(),zipBudget={entries:0,expanded:0};let imported=0,expanded=0;
  if(files.length>500){showErrors(['Choose at most 500 files in one batch.']);showStatus('No files processed.');return}
  if(files.reduce((n,f)=>n+f.size,0)>64*1024*1024){showErrors(['This batch exceeds the 64 MiB limit. Choose a smaller batch.']);showStatus('No files processed.');return}
  showStatus(`Opening ${files.length} file${files.length===1?'':'s'}…`);
@@ -79,10 +79,21 @@ async function loadFiles(files){
    const bytes=new Uint8Array(await file.arrayBuffer());if(mine!==generation)return;
    if(ext==='zip'||ext==='7z'){
     showStatus(`Opening ${name}…`);
-    let unpacked;
-    if(ext==='7z'){const outer=await EVSevenZip.read(bytes);unpacked=[];for(const item of outer){if(mine!==generation)return;if(/\.zip$/i.test(item.name)){for(const child of await EVZip.readEV(item.bytes))unpacked.push({name:item.name+'!/'+child.name,bytes:child.bytes})}else unpacked.push(item)}}else unpacked=await EVZip.readEV(bytes);if(mine!==generation)return;
-    if(!unpacked.length)errors.push(`${name}: no EV or TOC files found in this archive or its contained ZIPs.`);
-    for(const item of unpacked){if(mine!==generation)return;importEntry(item.name,item.bytes,`${index+1}:${name}/`)}
+    const before=imported,origin=`${index+1}:${name}/`;
+    const accept=items=>{for(const item of items){if(mine!==generation)return;importEntry(item.name,item.bytes,origin)}};
+    if(ext==='7z'){
+     const outer=await EVSevenZip.read(bytes);
+     // Consume one disk at a time; never retain every expanded sibling ZIP.
+     for(const item of outer){
+      if(mine!==generation)return;
+      if(/\.zip$/i.test(item.name)){
+       const children=await EVZip.readEV(item.bytes,zipBudget);
+       accept(children.map(child=>({name:item.name+'!/'+child.name,bytes:child.bytes})));
+      }else accept([item]);
+     }
+    }else accept(await EVZip.readEV(bytes,zipBudget));
+    if(mine!==generation)return;
+    if(imported===before)errors.push(`${name}: no EV or TOC files found in this archive or its contained ZIPs.`);
    }else importEntry(name,bytes,'direct/');
   }catch(e){errors.push(`${name}: ${e.message||'could not open this input'}`)}
  }

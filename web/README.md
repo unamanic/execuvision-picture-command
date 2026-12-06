@@ -53,7 +53,8 @@ ZIP supports stored and DEFLATE compression, plus one nested ZIP level.
 RAR files, and archives containing only disk images are unsupported.
 
 Limits are 500 input files and 64 MiB per batch, 1 MiB per EV/TOC file, and
-320 × 200 pixels per graphic. 7z extraction also limits the declared expanded
+320 × 200 pixels per graphic. ZIP expansion shares a 64 MiB and 2,000-entry budget
+across the batch, including nested ZIPs. 7z extraction also limits the declared expanded
 archive to 64 MiB and 2,000 entries, and stops after 45 seconds. Use **Cancel
 import** to stop an extraction. For unsupported archives, extract the EV/TOC
 files separately and open those instead.
@@ -72,7 +73,7 @@ The graphics decoder incorporates format information corroborated with
 pcmill/vcn-execuvision-slide-format-converter, MIT © 2026 Pieter van Mill.
 See the MIT notice in the app or `pcmill-MIT.txt` in the distribution.
 
-The bundled 7z decoder is 7z-wasm 1.2.0 / 7-Zip 24.09, licensed under LGPL 2.1
+The bundled 7z decoder is 7-Zip 26.06 / Emscripten 4.0.10, licensed under LGPL 2.1
 or later plus the unRAR restriction. See `7z-License.txt` and
 `unRarLicense.txt`. Source and build instructions:
-https://github.com/use-strict/7z-wasm
+https://github.com/unamanic/execuvision-picture-command/tree/main/third_party

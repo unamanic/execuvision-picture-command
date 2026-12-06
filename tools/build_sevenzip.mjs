@@ -12,7 +12,7 @@ export async function buildSevenZip() {
     await readText(resolve(root, 'web/sevenzip-core.js')) +
     `\nonmessage=async e=>{try{const entries=await extractSevenZip(e.data,SevenZip,Uint8Array.from(atob(${JSON.stringify(wasm)}),c=>c.charCodeAt(0)));postMessage({entries},entries.map(x=>x.bytes.buffer))}catch(error){postMessage({error:error.message||'7z extraction failed'})}};`;
   await writeFile(resolve(root, 'web/sevenzip-assets.js'),
-    '/* Generated offline 7z-wasm 1.2.0 assets; see vendor/7z/License.txt. */\n' +
+    '/* Generated offline 7-Zip 26.06 assets; see vendor/7z/License.txt. */\n' +
     `const EVSevenZipWorker=${JSON.stringify(worker)};\n`);
 }
 
