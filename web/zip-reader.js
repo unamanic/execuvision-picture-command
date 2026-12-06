@@ -74,8 +74,9 @@ async function unpack(data,budget,select=()=>true){
  return out;
 }
 async function read(data){return unpack(data,{entries:0,expanded:0});}
-async function readEV(data){
- const budget={entries:0,expanded:0},selected=name=>/\.(ev|toc|zip)$/i.test(name);
+// Reuse a batch budget across sibling ZIPs before allocating their expanded data.
+async function readEV(data,budget={entries:0,expanded:0}){
+ const selected=name=>/\.(ev|toc|zip)$/i.test(name);
  const outer=await unpack(data,budget,selected),out=[];let graphics=0;
  function add(entry){if(/\.ev$/i.test(entry.name)&&++graphics>500)fail('graphics count exceeds 500');out.push(entry);}
  for(const entry of outer){

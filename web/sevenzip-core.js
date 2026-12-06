@@ -7,13 +7,13 @@ async function extractSevenZip(bytes, factory, wasmBinary) {
  const z=await factory({wasmBinary,print:capture,printErr:capture,stdin:()=>null});
  z.FS.writeFile('/input.7z',bytes);
  const run=args=>{try{return z.callMain(args)}catch(e){throw Error('7z: damaged, encrypted or unsupported archive.')}};
- if(run(['l','-slt','-ba','-bsp0','-pNO_PASSWORD_SUPPORTED','/input.7z'])!==0)throw Error('7z: damaged, encrypted or unsupported archive.');
+ if(run(['l','-t7z','-slt','-ba','-bsp0','-pNO_PASSWORD_SUPPORTED','/input.7z'])!==0)throw Error('7z: damaged, encrypted or unsupported archive.');
  const listing=lines.join('\n');
  const records=listing.split(/\n\s*\n/).filter(s=>/^Path = /m.test(s)).map(block=>Object.fromEntries(block.split('\n').filter(s=>s.includes(' = ')).map(s=>{const i=s.indexOf(' = ');return [s.slice(0,i),s.slice(i+3)]})));
  if(!records.length||records.length>2000)throw Error('7z: empty archive or too many entries.');
  let expanded=0;const names=new Set(),selected=[];
  for(const r of records){const name=r.Path,size=Number(r.Size||0);
-  if(!name||name.length>4096||/[\x00-\x1f\x7f\\:]/.test(name)||name.startsWith('/')||name.split('/').some(s=>s==='.'||s==='..')||names.has(name))throw Error('7z: unsafe or duplicate entry path.');
+  if(!name||name.length>4096||/[\x00-\x1f\x7f\\:]/.test(name)||(name.startsWith('/')||name.startsWith('@'))||name.split('/').some(s=>s==='.'||s==='..')||names.has(name))throw Error('7z: unsafe or duplicate entry path.');
   names.add(name);
   if(r.Encrypted==='+'||r['Symbolic Link']||r['Hard Link']||/(^|\s)l[rw-]/.test(r.Attributes||''))throw Error('7z: encrypted entries and links are unsupported.');
   expanded+=size;if(!Number.isSafeInteger(size)||size<0||expanded>MAX)throw Error('7z: expanded archive exceeds 64 MiB.');
@@ -25,7 +25,7 @@ async function extractSevenZip(bytes, factory, wasmBinary) {
  const limits=new Map(selected.map(e=>['/output/'+e.name,e.size])),write=z.FS.write;
  z.FS.write=function(stream,buffer,offset,length,position,...rest){if(stream.path.startsWith('/output/')){const limit=limits.get(stream.path),end=(position===undefined?stream.position:position)+length;if(limit===undefined||end>limit)throw Error('7z: output exceeds declared size.')}return write.call(this,stream,buffer,offset,length,position,...rest)};
 
- if(run(['x','/input.7z','-o/output','-y','-spd','-mmt=1','-pNO_PASSWORD_SUPPORTED',...selected.map(e=>e.name)])!==0)throw Error('7z: extraction failed or archive is damaged.');
+ if(run(['x','-t7z','/input.7z','-o/output','-y','-spd','-mmt=1','-pNO_PASSWORD_SUPPORTED','--',...selected.map(e=>e.name)])!==0)throw Error('7z: extraction failed or archive is damaged.');
  const out=selected.map(({name,size})=>{const p='/output/'+name,stat=z.FS.lstat(p);if(!z.FS.isFile(stat.mode)||stat.size!==size)throw Error('7z: extracted entry does not match its listing.');return {name,bytes:z.FS.readFile(p)}});
  return out;
 }

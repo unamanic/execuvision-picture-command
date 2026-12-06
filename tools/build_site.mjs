@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Bundle the site and decoder into a self-contained offline HTML file.
-import { readFile, writeFile, mkdir, copyFile, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, cp, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -12,6 +12,8 @@ const out = resolve(root, 'dist');
 const readText = async path => (await readFile(path, 'utf8')).replace(/\r\n?/g, '\n');
 const token = text => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 
+// Removed assets (including retired decoder sources) must not survive a rebuild.
+await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await buildSevenZip();
 let html = await readText(resolve(web, 'index.html'));

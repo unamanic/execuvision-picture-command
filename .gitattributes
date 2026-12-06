@@ -1,5 +1,7 @@
 * text=auto eol=lf
 web/vendor/7z/* -text
+web/7z-License.txt -text
+web/unRarLicense.txt -text
 *.png -text
 *.wasm -text
 *.tar.gz -text
